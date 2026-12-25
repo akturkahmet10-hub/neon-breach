@@ -1,8 +1,8 @@
 {
   "name": "NET BREACH",
   "short_name": "NET BREACH",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "./neon-breach/",
+  "scope": "/neon-breach/",
   "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#050814",
