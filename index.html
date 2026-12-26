@@ -615,65 +615,65 @@
 
   function spawnEnemies() {
     const cx = COLS / 2, cy = ROWS / 2;
-    const sharkSpeed = 15.5 + (sector - 1) * 1.25;
+    const sharkSpeed = Math.min(25, 15.5 + (sector - 1) * 0.9);
     const sAngle = Math.random() * Math.PI * 2;
     shark = { x: cx, y: cy, vx: Math.cos(sAngle) * sharkSpeed, vy: Math.sin(sAngle) * sharkSpeed, baseSpeed: sharkSpeed, speed: sharkSpeed, r: 3.1, wagPhase: 0, enraged: false };
+
     jellies = [];
-    const jCount = Math.min(2 + Math.floor(sector * 0.7), 5);
-    const jSpeed = 11.5 + (sector - 1) * 0.95;
+    const jCount = sector === 1 ? 2 : (sector <= 3 ? 2 : 1);
+    const jSpeed = Math.min(19, 11.5 + (sector - 1) * 0.7);
     for (let i = 0; i < jCount; i++) {
       const ang = (Math.PI * 2 * i) / jCount + Math.random() * 0.6;
       jellies.push({ x: cx + Math.cos(ang) * 18, y: cy + Math.sin(ang) * 18, vx: Math.cos(ang + 0.9) * jSpeed, vy: Math.sin(ang + 0.9) * jSpeed, speed: jSpeed, r: 2.0, phase: Math.random() * Math.PI * 2, stun: 0 });
     }
+
     eels = [];
-    const eelCount = Math.min(1 + Math.floor(sector / 3), 2);
+    const eelCount = sector >= 5 ? 2 : 1;
     for (let i = 0; i < eelCount; i++) {
-      eels.push({ x: i === 0 ? COLS - 1 : 0, y: ROWS - 1, dir: i % 2 === 0 ? 1 : -1, acc: 0, interval: Math.max(0.068, 0.098 - (sector - 1) * 0.005), history: [] });
+      eels.push({ x: i === 0 ? COLS - 1 : 0, y: ROWS - 1, dir: i % 2 === 0 ? 1 : -1, acc: 0, interval: Math.max(0.072, 0.098 - (sector - 1) * 0.004), history: [] });
     }
-    puffers = [];
-    if (sector >= 2) {
-      const pCount = Math.min(1 + Math.floor((sector - 2) / 2), 3);
-      for (let i = 0; i < pCount; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const spd = 6.5 + sector * 0.45;
-        puffers.push({ x: cx + Math.cos(a) * 24, y: cy + Math.sin(a) * 24, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2.3, phase: Math.random() * 6.28, stun: 0 });
-      }
+
+    puffers = []; mantas = []; anglers = []; seahorses = [];
+    const addPuffer = () => {
+      const a = Math.random() * Math.PI * 2, spd = Math.min(12, 6.5 + sector * 0.4);
+      puffers.push({ x: cx + Math.cos(a) * 24, y: cy + Math.sin(a) * 24, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2.3, phase: Math.random() * 6.28, stun: 0 });
+    };
+    const addManta = () => {
+      const spd = Math.min(22, 16.5 + sector * 0.55);
+      mantas.push({ x: cx - 16, y: cy - 12, vx: spd, vy: spd * 0.65, r: 2.6, flap: Math.random() * 6.28, stun: 0 });
+    };
+    const addAngler = () => {
+      const spd = Math.min(15, 9.8 + sector * 0.45);
+      anglers.push({ x: cx, y: cy - 20, vx: spd, vy: -spd * 0.5, speed: spd, r: 2.4, pulse: Math.random() * 6.28, stun: 0 });
+    };
+    const addSeahorse = () => {
+      const spd = Math.min(13, 8.2 + sector * 0.4);
+      seahorses.push({ x: cx + 14, y: cy + 14, vx: spd * 0.6, vy: -spd, r: 2.2, bob: Math.random() * 6.28, stun: 0 });
+    };
+
+    if (sector === 2) { addPuffer(); }
+    else if (sector === 3) { addPuffer(); addManta(); }
+    else if (sector === 4) { addPuffer(); addManta(); addAngler(); }
+    else if (sector === 5) { addManta(); addAngler(); addSeahorse(); }
+    else if (sector >= 6) {
+      const pool = [addPuffer, addManta, addAngler, addSeahorse];
+      const skip = sector % 4;
+      for (let i = 0; i < 4; i++) { if (i !== skip) pool[i](); }
+      if (sector >= 8) addPuffer();
     }
-    mantas = [];
-    if (sector >= 3) {
-      const mCount = Math.min(1 + Math.floor((sector - 3) / 3), 2);
-      for (let i = 0; i < mCount; i++) {
-        const spd = 18.5 + sector * 0.8;
-        mantas.push({ x: cx + (i === 0 ? -16 : 16), y: cy - 12, vx: (i === 0 ? 1 : -1) * spd, vy: spd * 0.65, r: 2.6, flap: Math.random() * 6.28, stun: 0 });
-      }
-    }
-    anglers = [];
-    if (sector >= 4) {
-      const aCount = Math.min(1 + Math.floor((sector - 4) / 4), 2);
-      for (let i = 0; i < aCount; i++) {
-        const spd = 10.2 + sector * 0.55;
-        anglers.push({ x: cx, y: cy + (i === 0 ? -20 : 20), vx: spd, vy: -spd * 0.5, speed: spd, r: 2.4, pulse: Math.random() * 6.28, stun: 0 });
-      }
-    }
-    seahorses = [];
-    if (sector >= 5) {
-      const hCount = Math.min(1 + Math.floor((sector - 5) / 3), 2);
-      for (let i = 0; i < hCount; i++) {
-        const spd = 8.5 + sector * 0.5;
-        seahorses.push({ x: cx + (i === 0 ? -12 : 12), y: cy + 14, vx: spd * 0.6, vy: -spd, r: 2.2, bob: Math.random() * 6.28, stun: 0 });
-      }
-    }
-    spawnPowerups(4);
+
+    spawnPowerups(3);
   }
 
   function spawnPowerups(count) {
     const types = ['FREEZE', 'OVERCLOCK', 'SHIELD', 'EMP'];
     let tries = 0, added = 0;
-    while (added < count && tries < 220) {
+    while (added < count && tries < 260) {
       tries++;
-      const x = 10 + Math.floor(Math.random() * (COLS - 20));
-      const y = 10 + Math.floor(Math.random() * (ROWS - 20));
-      if (isUnsafe(x, y)) { powerups.push({ x, y, type: types[Math.floor(Math.random() * types.length)], pulse: Math.random() * Math.PI * 2 }); added++; }
+      const x = 12 + Math.floor(Math.random() * (COLS - 24));
+      const y = 12 + Math.floor(Math.random() * (ROWS - 24));
+      const tooClose = powerups.some(p => Math.hypot(p.x - x, p.y - y) < 22);
+      if (isUnsafe(x, y) && !tooClose) { powerups.push({ x, y, type: types[Math.floor(Math.random() * types.length)], pulse: Math.random() * Math.PI * 2 }); added++; }
     }
   }
 
@@ -1010,24 +1010,35 @@
   }
 
   function drawPowerup(pu) {
-    const px = pu.x * CELL + CELL / 2, py = pu.y * CELL + CELL / 2, s = 6.2 + Math.sin(animTime * 4.5 + pu.pulse) * 0.9;
+    const px = pu.x * CELL + CELL / 2, py = pu.y * CELL + CELL / 2;
+    const pulse = Math.sin(animTime * 4.5 + pu.pulse) * 1.1;
+    const col = pu.type === 'FREEZE' ? '#00f0ff' : (pu.type === 'OVERCLOCK' ? '#00ff9d' : (pu.type === 'SHIELD' ? '#ffbe0b' : '#c77dff'));
+    const s = 5.4;
     ctx.save(); ctx.translate(px, py);
+    // Distinct bonus capsule ring (white border + dark backing so bonuses never mix with enemies)
+    ctx.shadowColor = col; ctx.shadowBlur = 12;
+    ctx.fillStyle = 'rgba(5, 12, 28, 0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 10.5 + pulse * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, 0, 8.2 + pulse * 0.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+
     if (pu.type === 'FREEZE') {
-      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 12; ctx.fillStyle = '#00f0ff';
+      ctx.fillStyle = '#00f0ff';
       ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.85, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.85, 0); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
     } else if (pu.type === 'OVERCLOCK') {
-      ctx.shadowColor = '#00ff9d'; ctx.shadowBlur = 12; ctx.fillStyle = '#00ff9d';
-      ctx.beginPath(); ctx.moveTo(1.5, -s); ctx.lineTo(-4.5, 0.8); ctx.lineTo(-0.5, 0.8); ctx.lineTo(-2.5, s); ctx.lineTo(4.5, -1.2); ctx.lineTo(0.5, -1.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#00ff9d';
+      ctx.beginPath(); ctx.moveTo(1.5, -s); ctx.lineTo(-4.2, 0.8); ctx.lineTo(-0.4, 0.8); ctx.lineTo(-2.2, s); ctx.lineTo(4.2, -1.0); ctx.lineTo(0.4, -1.0); ctx.closePath(); ctx.fill();
     } else if (pu.type === 'SHIELD') {
-      ctx.shadowColor = '#ffbe0b'; ctx.shadowBlur = 12; ctx.strokeStyle = '#ffbe0b'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(255, 190, 11, 0.25)';
+      ctx.strokeStyle = '#ffbe0b'; ctx.lineWidth = 1.8; ctx.fillStyle = 'rgba(255, 190, 11, 0.35)';
       ctx.beginPath();
       for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 2, hx = Math.cos(a) * s, hy = Math.sin(a) * s; if (i === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy); }
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (pu.type === 'EMP') {
-      ctx.shadowColor = '#b56bff'; ctx.shadowBlur = 14; ctx.fillStyle = '#b56bff';
-      ctx.fillRect(-s * 0.78, -s * 0.78, s * 1.56, s * 1.56); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.strokeRect(-s * 0.78, -s * 0.78, s * 1.56, s * 1.56);
-      ctx.fillStyle = '#050814'; ctx.fillRect(-2, -2, 4, 4);
+      ctx.fillStyle = '#c77dff';
+      ctx.fillRect(-s * 0.72, -s * 0.72, s * 1.44, s * 1.44);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
     }
     ctx.restore();
   }
@@ -1111,7 +1122,7 @@
 
     for (const p of puffers) {
       const px = p.x * CELL + CELL / 2, py = p.y * CELL + CELL / 2;
-      const col = p.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#ffbe0b');
+      const col = p.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#ff6b35');
       ctx.save(); ctx.translate(px, py); ctx.rotate(p.phase * 0.4); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col;
       ctx.beginPath();
       for (let i = 0; i < 12; i++) { const r = i % 2 === 0 ? 8.2 : 4.2, a = (Math.PI / 6) * i; if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -1119,14 +1130,14 @@
     }
     for (const m of mantas) {
       const mx = m.x * CELL + CELL / 2, my = m.y * CELL + CELL / 2, ang = Math.atan2(m.vy, m.vx), wing = Math.sin(m.flap) * 7;
-      const col = m.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#00f0ff');
+      const col = m.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#ff4d6d');
       ctx.save(); ctx.translate(mx, my); ctx.rotate(ang); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col;
       ctx.beginPath(); ctx.moveTo(12, 0); ctx.quadraticCurveTo(0, -11 - wing * 0.4, -12, 0); ctx.quadraticCurveTo(0, 11 + wing * 0.4, 12, 0); ctx.fill();
       ctx.restore();
     }
     for (const a of anglers) {
       const ax = a.x * CELL + CELL / 2, ay = a.y * CELL + CELL / 2, ang = Math.atan2(a.vy, a.vx);
-      const col = a.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#b56bff');
+      const col = a.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#e63946');
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang); ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff066'; ctx.beginPath(); ctx.arc(10, -4, 3.2 + Math.sin(a.pulse) * 0.8, 0, Math.PI * 2); ctx.fill();
@@ -1134,7 +1145,7 @@
     }
     for (const h of seahorses) {
       const hx = h.x * CELL + CELL / 2, hy = h.y * CELL + CELL / 2;
-      const col = h.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#00ff9d');
+      const col = h.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#ff5ca8');
       ctx.save(); ctx.translate(hx, hy); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(0, -4, 4.2, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(0, 2.5, 3.6, 5.5, 0, 0, Math.PI * 2); ctx.fill();
