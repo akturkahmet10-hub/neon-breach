@@ -513,6 +513,16 @@
     else if (!joyActive) dir = { dx: 0, dy: 0 };
   }
 
+  const bgImages = {};
+  function preloadSectorBg(sec) {
+    const num = ((sec - 1) % 10) + 1;
+    if (!bgImages[num]) {
+      const img = new Image();
+      img.src = `bolum${num}.jpg`;
+      bgImages[num] = img;
+    }
+  }
+
   let state = 'TITLE', grid = new Uint8Array(COLS * ROWS), sector = 1, score = 0;
   let lives = MAX_LIVES, capturedPct = 0, animTime = 0, shake = 0, hitFlash = 0;
   let zapLine = null, combo = 1, comboTimer = 0, drawTimer = 0, fuseIndex = -1, fuseAcc = 0, empWave = null, enrageAnnounced = false;
@@ -678,7 +688,8 @@
   }
 
   function startSector(sec) {
-    sector = sec; buffs = { freeze: 0, overclock: 0, shield: 0 };
+    sector = sec;
+    preloadSectorBg(sec); buffs = { freeze: 0, overclock: 0, shield: 0 };
     puffers = []; mantas = []; anglers = []; seahorses = []; powerups = []; particles = []; floatTexts = [];
     zapLine = null; empWave = null; combo = 1; comboTimer = 0; enrageAnnounced = false;
     resetGrid(); resetPlayerPosition(); spawnEnemies();
@@ -1057,11 +1068,34 @@
     for (let x = 0; x <= canvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
     for (let y = 0; y <= canvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
+    const bgNum = ((sector - 1) % 10) + 1;
+    const bgImg = bgImages[bgNum];
+    const useBg = bgImg && bgImg.complete && bgImg.naturalWidth > 0;
+
+    if (useBg) {
+      ctx.save();
+      ctx.beginPath();
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (grid[idx(x, y)] === SAFE) ctx.rect(x * CELL, y * CELL, CELL, CELL);
+        }
+      }
+      ctx.clip();
+      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(5, 10, 24, 0.22)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const v = grid[idx(x, y)];
-        if (v === SAFE) { ctx.fillStyle = pal.safeFill; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); if (isBorder(x, y)) { ctx.fillStyle = pal.primary; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); } }
-        else if (v === TRAIL) { ctx.fillStyle = pal.accent; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+        if (v === SAFE) {
+          if (!useBg) { ctx.fillStyle = pal.safeFill; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+          if (isBorder(x, y)) { ctx.fillStyle = pal.primary; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+        } else if (v === TRAIL) {
+          ctx.fillStyle = pal.accent; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        }
       }
     }
 
