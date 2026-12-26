@@ -299,7 +299,7 @@
     <div class="stat"><span id="lblStage">STAGE</span> <strong id="elSector">1</strong></div>
     <div class="stat"><span id="lblScore">SCORE</span> <strong id="elScore">0</strong></div>
     <div class="stat"><span id="lblBest">BEST</span> <strong id="elBest">0</strong></div>
-    <div class="stat"><span id="lblLives">LIVES</span> <strong id="elLives">3</strong></div>
+    <div class="stat"><span id="lblLives">LIVES</span> <strong id="elLives">5</strong></div>
     <div class="hud-btns">
       <button id="btnTR" type="button" aria-label="Türkçe">TR</button>
       <button id="btnEN" type="button" aria-label="English">EN</button>
@@ -338,12 +338,12 @@
         '<strong>Alan Kapat (Pac-Man değil!):</strong> Güvenli sınırdan çıkıp çizgi çek, tekrar sınıra bağla; kapattığın alan senin olur.',
         '<strong>Hedef:</strong> Her bölümde alanın <strong>%80\'ini</strong> kapat.',
         '<strong>Tehlikeler:</strong> Köpek balığına, deniz analarına ve sınırda gezen elektrikli yılan balıklarına çarpma!',
-        '<strong>Kıvılcım (Fuse):</strong> Çizgi çekerken <strong>3 sn</strong> içinde dönemezsen arkandan kıvılcım kovalar.',
+        '<strong>Kıvılcım (Fuse):</strong> Çizgi çekerken <strong>4 sn</strong> içinde dönemezsen arkandan kıvılcım kovalar.',
         '<strong>Bonuslar:</strong> Tek seferde %15+ alan = <strong>MEGA BREACH (x2)</strong>. Peş peşe kapat = <strong>Combo</strong>.',
         '<strong>Modülleri Çevrele:</strong> ◆ Donma &bull; ⚡ Hız &bull; ⬡ Kalkan &bull; ⊞ EMP Şoku.'
       ],
       howToOk: 'ANLADIM, BAŞLA',
-      shieldBreak: 'KALKAN KIRILDI', minusLife: '-1 CAN',
+      shieldBreak: 'KALKAN KIRILDI', minusLife: '-1 CAN', lifeBonus: '+1 CAN KAZANDIN!',
       gameOverTitle: 'SİSTEM ÇÖKTÜ', retryBtn: 'TEKRAR OYNA',
       stageClearTitle: (s) => `BÖLÜM ${s} TEMİZ!`,
       nextStageBtn: 'SONRAKİ BÖLÜM',
@@ -361,12 +361,12 @@
         '<strong>Claim Area (Not Pac-Man!):</strong> Venture out from the border, draw a loop, and reconnect to capture the enclosed zone.',
         '<strong>Goal:</strong> Capture <strong>80%</strong> of the grid to clear each stage.',
         '<strong>Hazards:</strong> Avoid the cyber-shark, jellyfish, and electric spark-eels patrolling the border!',
-        '<strong>Fuse Spark:</strong> If you stay out for <strong>3 sec</strong>, a spark chases you along your own trail.',
+        '<strong>Fuse Spark:</strong> If you stay out for <strong>4 sec</strong>, a spark chases you along your own trail.',
         '<strong>Bonuses:</strong> Capture 15%+ at once for <strong>MEGA BREACH (x2)</strong>. Chain captures for <strong>Combo</strong>.',
         '<strong>Trap Modules:</strong> ◆ Freeze &bull; ⚡ Speed &bull; ⬡ Shield &bull; ⊞ EMP Shock.'
       ],
       howToOk: 'GOT IT, PLAY',
-      shieldBreak: 'SHIELD BROKEN', minusLife: '-1 LIFE',
+      shieldBreak: 'SHIELD BROKEN', minusLife: '-1 LIFE', lifeBonus: '+1 EXTRA LIFE!',
       gameOverTitle: 'SYSTEM CRASH', retryBtn: 'PLAY AGAIN',
       stageClearTitle: (s) => `STAGE ${s} CLEAR!`,
       nextStageBtn: 'NEXT STAGE',
@@ -435,6 +435,7 @@
   const SAFE = 1;
   const UNSAFE = 0;
   const TRAIL = 2;
+  const MAX_LIVES = 5;
 
   const PALETTES = [
     { name: 'CYAN/MAGENTA', primary: '#00f0ff', accent: '#ff2a85', safeFill: '#0b223d', bg: '#050a18', grid: 'rgba(0,240,255,0.08)' },
@@ -483,7 +484,7 @@
     const now = performance.now();
     if (now - lastTrailBeep < 95) return;
     lastTrailBeep = now;
-    const pitchBoost = drawTimer > 3 ? 90 : 0;
+    const pitchBoost = drawTimer > 4 ? 90 : 0;
     beep(185 + pitchBoost + Math.random() * 55, 0.04, 'sawtooth', 0.028, 225 + pitchBoost);
   }
   function playCapture(big) {
@@ -591,7 +592,7 @@
   let sector = 1;
   let score = 0;
   let best = parseInt(localStorage.getItem('net_breach_best') || '0', 10) || 0;
-  let lives = 3;
+  let lives = MAX_LIVES;
   let capturedPct = 0;
   let animTime = 0;
   let shake = 0;
@@ -687,7 +688,7 @@
 
   function spawnEnemies() {
     const cx = COLS / 2, cy = ROWS / 2;
-    const sharkSpeed = 16.8 + (sector - 1) * 1.9;
+    const sharkSpeed = 15.5 + (sector - 1) * 1.25;
     const sAngle = Math.random() * Math.PI * 2;
     shark = {
       x: cx, y: cy,
@@ -696,8 +697,8 @@
     };
 
     jellies = [];
-    const jCount = Math.min(2 + sector, 6);
-    const jSpeed = 12.1 + (sector - 1) * 1.4;
+    const jCount = Math.min(2 + Math.floor(sector * 0.7), 5);
+    const jSpeed = 11.5 + (sector - 1) * 0.95;
     for (let i = 0; i < jCount; i++) {
       const ang = (Math.PI * 2 * i) / jCount + Math.random() * 0.6;
       jellies.push({
@@ -708,11 +709,11 @@
     }
 
     eels = [];
-    const eelCount = Math.min(1 + Math.floor(sector / 2), 3);
+    const eelCount = Math.min(1 + Math.floor(sector / 3), 2);
     for (let i = 0; i < eelCount; i++) {
       eels.push({
         x: i === 0 ? COLS - 1 : 0, y: ROWS - 1, dir: i % 2 === 0 ? 1 : -1,
-        acc: 0, interval: Math.max(0.055, 0.092 - (sector - 1) * 0.008), history: []
+        acc: 0, interval: Math.max(0.068, 0.098 - (sector - 1) * 0.005), history: []
       });
     }
     spawnPowerups(4);
@@ -764,7 +765,7 @@
 
   function startNewGame() {
     ensureAudio();
-    score = 0; lives = 3;
+    score = 0; lives = MAX_LIVES;
     startSector(1);
   }
 
@@ -912,7 +913,7 @@
     if (capturedPct >= 60 && shark && !enrageAnnounced) {
       enrageAnnounced = true;
       shark.enraged = true;
-      shark.speed = shark.baseSpeed * 1.25;
+      shark.speed = shark.baseSpeed * 1.18;
       shake = 7; vibrate([40, 30, 40]);
       addFloatText(shark.x, shark.y - 4, t('bossEnrage'), '#ff3b5c');
       beep(150, 0.35, 'sawtooth', 0.14, 90);
@@ -924,11 +925,16 @@
       const bonus = sector * 1000;
       score += bonus;
       if (score > best) { best = score; localStorage.setItem('net_breach_best', String(best)); }
+      let lifeMsg = '';
+      if (lives < MAX_LIVES) {
+        lives++;
+        lifeMsg = `<br/><span style="color:#00ff9d"><strong>${t('lifeBonus')}</strong></span>`;
+      }
       playSectorClear(); vibrate([40, 50, 40, 50, 80]);
       state = 'SECTOR_CLEAR'; updateHUD();
       showOverlay(
         t('stageClearTitle')(sector),
-        `${t('area')}: <strong>${capturedPct.toFixed(1)}%</strong><br/>Bonus: <strong>+${bonus}</strong>`,
+        `${t('area')}: <strong>${capturedPct.toFixed(1)}%</strong><br/>Bonus: <strong>+${bonus}</strong>${lifeMsg}`,
         t('nextStageBtn'),
         () => startSector(sector + 1)
       );
@@ -1022,9 +1028,9 @@
 
     if (player.drawing && player.trail.length > 4) {
       drawTimer += dt;
-      if (drawTimer >= 3.0) {
+      if (drawTimer >= 4.0) {
         if (fuseIndex === -1) { fuseIndex = 0; beep(660, 0.08, 'sawtooth', 0.07, 440); }
-        fuseAcc += dt * 24;
+        fuseAcc += dt * 22;
         while (fuseAcc >= 1) {
           fuseAcc -= 1; fuseIndex++;
           if (fuseIndex >= player.trail.length - 1) {
@@ -1077,7 +1083,7 @@
     if (player.drawing) {
       const dx = player.x - shark.x, dy = player.y - shark.y;
       const d = Math.hypot(dx, dy) || 1;
-      const steer = shark.enraged ? 20 : 14;
+      const steer = shark.enraged ? 17 : 12;
       shark.vx += (dx / d) * steer * dt; shark.vy += (dy / d) * steer * dt;
       const sp = Math.hypot(shark.vx, shark.vy) || 1;
       shark.vx = (shark.vx / sp) * shark.speed; shark.vy = (shark.vy / sp) * shark.speed;
@@ -1333,7 +1339,7 @@
     if (!blink) {
       const px = player.x * CELL + CELL / 2, py = player.y * CELL + CELL / 2;
       const haloPulse = Math.sin(animTime * 8) * 2.4;
-      const haloColor = player.drawing ? (drawTimer > 3 ? '#ff3b5c' : '#ffbe0b') : '#00f0ff';
+      const haloColor = player.drawing ? (drawTimer > 4 ? '#ff3b5c' : '#ffbe0b') : '#00f0ff';
       ctx.save();
       ctx.beginPath(); ctx.arc(px, py, 12.5 + haloPulse, 0, Math.PI * 2);
       ctx.strokeStyle = haloColor; ctx.lineWidth = player.drawing ? 2.2 : 1.7;
