@@ -65,7 +65,7 @@
     align-items: center;
     font-size: 11px;
     letter-spacing: 0.5px;
-    gap: 4px;
+    gap: 5px;
   }
   .stat {
     display: flex;
@@ -73,10 +73,22 @@
     gap: 4px;
     background: rgba(11, 17, 38, 0.85);
     border: 1px solid rgba(0, 240, 255, 0.28);
-    padding: 3px 6px;
+    padding: 3px 7px;
     border-radius: 5px;
   }
   .stat strong { color: var(--cyan); }
+  .score-stat {
+    padding: 4px 10px;
+    border-color: rgba(0, 255, 157, 0.55);
+    box-shadow: 0 0 10px rgba(0, 255, 157, 0.16);
+    font-size: 13px;
+  }
+  .score-stat strong {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--green);
+    text-shadow: 0 0 10px rgba(0, 255, 157, 0.65);
+  }
   .hud-btns { display: flex; gap: 4px; }
   #btnSound, #btnTR, #btnEN {
     background: rgba(11, 17, 38, 0.9);
@@ -287,8 +299,7 @@
 <div id="hud">
   <div class="hud-row">
     <div class="stat"><span id="lblStage">STAGE</span> <strong id="elSector">1</strong></div>
-    <div class="stat"><span id="lblScore">SCORE</span> <strong id="elScore">0</strong></div>
-    <div class="stat"><span id="lblBest">BEST</span> <strong id="elBest">0</strong></div>
+    <div class="stat score-stat"><span id="lblScore">SCORE</span> <strong id="elScore">0</strong></div>
     <div class="stat"><span id="lblLives">LIVES</span> <strong id="elLives">5</strong></div>
     <div class="hud-btns">
       <button id="btnTR" type="button" aria-label="Türkçe">TR</button>
@@ -323,9 +334,9 @@
 
   const I18N = {
     tr: {
-      stage: 'BÖLÜM', score: 'SKOR', best: 'REKOR', lives: 'CAN', area: 'ALAN',
+      stage: 'BÖLÜM', score: 'SKOR', lives: 'CAN', area: 'ALAN',
       titleDesc: 'Siber okyanusta <strong>Neon Palyaço Balığını</strong> yönet. Güvenli sınırdan çıkıp alana girdiğinde <strong>otomatik çizgi</strong> çekerek parselle!',
-      titleSub: '🔥 Mega Breach x3 &bull; 🏆 Rekor Patlaması &bull; 💥 EMP Şok<br/>Klavye: Yön Tuşları / WASD',
+      titleSub: '🔥 Mega Breach x3 &bull; 💥 EMP Şok<br/>Klavye: Yön Tuşları / WASD',
       startBtn: 'BAŞLAT', howToBtn: 'NASIL OYNANIR?',
       howToTitle: 'NASIL OYNANIR?',
       howToItems: [
@@ -338,7 +349,6 @@
       ],
       howToOk: 'ANLADIM, BAŞLA',
       shieldBreak: 'KALKAN KIRILDI', minusLife: '-1 CAN', lifeBonus: '+1 CAN KAZANDIN!',
-      newRecord: 'YENİ REKOR!',
       gameOverTitle: 'SİSTEM ÇÖKTÜ', retryBtn: 'TEKRAR OYNA',
       stageClearTitle: (s) => `BÖLÜM ${s} TEMİZ!`,
       nextStageBtn: 'SONRAKİ BÖLÜM',
@@ -347,9 +357,9 @@
       pillFreeze: 'DONMA', pillSpeed: 'HIZ', pillShield: 'KALKAN'
     },
     en: {
-      stage: 'STAGE', score: 'SCORE', best: 'BEST', lives: 'LIVES', area: 'AREA',
+      stage: 'STAGE', score: 'SCORE', lives: 'LIVES', area: 'AREA',
       titleDesc: 'Pilot the <strong>Neon Clownfish</strong> in a cyber ocean. Leave the safe border to <strong>auto-draw lines</strong> and capture territory!',
-      titleSub: '🔥 Mega Breach x3 &bull; 🏆 Record Surge &bull; 💥 EMP Shock<br/>Keyboard: Arrow Keys / WASD',
+      titleSub: '🔥 Mega Breach x3 &bull; 💥 EMP Shock<br/>Keyboard: Arrow Keys / WASD',
       startBtn: 'PLAY', howToBtn: 'HOW TO PLAY',
       howToTitle: 'HOW TO PLAY',
       howToItems: [
@@ -362,7 +372,6 @@
       ],
       howToOk: 'GOT IT, PLAY',
       shieldBreak: 'SHIELD BROKEN', minusLife: '-1 LIFE', lifeBonus: '+1 EXTRA LIFE!',
-      newRecord: 'NEW RECORD!',
       gameOverTitle: 'SYSTEM CRASH', retryBtn: 'PLAY AGAIN',
       stageClearTitle: (s) => `STAGE ${s} CLEAR!`,
       nextStageBtn: 'NEXT STAGE',
@@ -380,13 +389,11 @@
   const ctx = canvas.getContext('2d');
   const elSector = document.getElementById('elSector');
   const elScore = document.getElementById('elScore');
-  const elBest = document.getElementById('elBest');
   const elLives = document.getElementById('elLives');
   const elPct = document.getElementById('elPct');
   const elTarget = document.getElementById('elTarget');
   const lblStage = document.getElementById('lblStage');
   const lblScore = document.getElementById('lblScore');
-  const lblBest = document.getElementById('lblBest');
   const lblLives = document.getElementById('lblLives');
   const lblArea = document.getElementById('lblArea');
   const progressBar = document.getElementById('progressBar');
@@ -402,7 +409,6 @@
     document.documentElement.lang = lang;
     lblStage.textContent = t('stage');
     lblScore.textContent = t('score');
-    lblBest.textContent = t('best');
     lblLives.textContent = t('lives');
     lblArea.textContent = t('area');
     elTarget.textContent = TARGET_PCT + '%';
@@ -502,8 +508,6 @@
   }
 
   let state = 'TITLE', grid = new Uint8Array(COLS * ROWS), sector = 1, score = 0;
-  let best = parseInt(localStorage.getItem('net_breach_best') || '0', 10) || 0;
-  let recordBeatenInRun = false;
   let lives = MAX_LIVES, capturedPct = 0, animTime = 0, shake = 0, hitFlash = 0;
   let zapLine = null, combo = 1, comboTimer = 0, drawTimer = 0, fuseIndex = -1, fuseAcc = 0, empWave = null, enrageAnnounced = false;
   const player = { x: Math.floor(COLS / 2), y: 0, facing: 0, drawing: false, trail: [], invuln: 0, moveAcc: 0 };
@@ -622,7 +626,7 @@
     state = 'PLAYING'; overlay.classList.add('hidden'); updateHUD();
   }
 
-  function startNewGame() { ensureAudio(); score = 0; lives = MAX_LIVES; recordBeatenInRun = false; startSector(1); }
+  function startNewGame() { ensureAudio(); score = 0; lives = MAX_LIVES; startSector(1); }
 
   function spawnParticles(x, y, color, count = 14) {
     for (let i = 0; i < count; i++) {
@@ -632,18 +636,6 @@
   }
 
   function addFloatText(x, y, text, color) { floatTexts.push({ x: x * CELL, y: y * CELL, text, color, life: 1.45 }); }
-
-  function checkRecord(ptsAdded) {
-    if (ptsAdded > 0 && score > best) {
-      best = score;
-      localStorage.setItem('net_breach_best', String(best));
-      if (!recordBeatenInRun) {
-        recordBeatenInRun = true;
-        addFloatText(COLS / 2, 22, t('newRecord'), '#ffbe0b');
-        spawnParticles(COLS / 2, 22, '#ffbe0b', 32);
-      }
-    }
-  }
 
   function damagePlayer(isZap = false, srcX = null, srcY = null) {
     if (player.invuln > 0) return;
@@ -659,9 +651,8 @@
     spawnParticles(player.x, player.y, '#ff3b5c', 22);
     addFloatText(player.x, player.y - 3, t('minusLife'), '#ff3b5c');
     if (lives <= 0) {
-      checkRecord(1);
       state = 'GAME_OVER'; updateHUD();
-      showOverlay(t('gameOverTitle'), `${t('score')}: <strong>${score}</strong><br/>${t('best')}: <strong>${best}</strong>`, t('retryBtn'), () => startNewGame());
+      showOverlay(t('gameOverTitle'), `${t('score')}: <strong>${score}</strong>`, t('retryBtn'), () => startNewGame());
       return;
     }
     resetPlayerPosition(); updateHUD();
@@ -725,7 +716,6 @@
     const areaBonus = Math.round(gainedPct * 350 * sector * combo);
     const pts = totalGained * 12 * sector * combo * megaMult + areaBonus;
     score += pts;
-    checkRecord(pts);
 
     playCapture(isMega || newlyCaptured > 300);
     if (isMega) {
@@ -754,7 +744,6 @@
     if (capturedPct >= TARGET_PCT) {
       const bonus = sector * 2500;
       score += bonus;
-      checkRecord(bonus);
       let lifeMsg = '';
       if (lives < MAX_LIVES) { lives++; lifeMsg = `<br/><span style="color:#00ff9d"><strong>${t('lifeBonus')}</strong></span>`; }
       playSectorClear(); vibrate([40, 50, 40, 50, 80]);
@@ -781,7 +770,7 @@
   }
 
   function updateHUD() {
-    elSector.textContent = sector; elScore.textContent = score; elBest.textContent = best; elLives.textContent = lives;
+    elSector.textContent = sector; elScore.textContent = score; elLives.textContent = lives;
     elPct.textContent = Math.floor(capturedPct) + '%';
     progressBar.style.width = Math.min(100, (capturedPct / TARGET_PCT) * 100) + '%';
     let html = '';
