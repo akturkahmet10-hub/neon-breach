@@ -905,12 +905,10 @@
     const targetCell = grid[idx(nx, ny)];
     if (player.drawing) {
       if (targetCell === TRAIL) {
-        const last = player.trail[player.trail.length - 1];
-        const prev = player.trail[player.trail.length - 2];
-        if ((last && last.x === nx && last.y === ny) || (prev && prev.x === nx && prev.y === ny)) return;
-        const tailDist = player.trail.length - 1 - player.trail.findIndex(p => p.x === nx && p.y === ny);
-        if (tailDist <= 2) return;
-        damagePlayer(false);
+        const hitIdx = player.trail.findIndex(p => p.x === nx && p.y === ny);
+        if (hitIdx !== -1 && hitIdx >= player.trail.length - 2) return;
+        player.x = nx;
+        player.y = ny;
         return;
       }
       if (targetCell === SAFE) { player.x = nx; player.y = ny; player.drawing = false; player.invuln = Math.max(player.invuln, 0.35); captureTerritory(); return; }
