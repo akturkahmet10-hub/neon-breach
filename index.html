@@ -89,23 +89,17 @@
     color: var(--green);
     text-shadow: 0 0 10px rgba(0, 255, 157, 0.65);
   }
-  .hud-btns { display: flex; gap: 4px; }
-  #btnSound, #btnTR, #btnEN {
-    background: rgba(11, 17, 38, 0.9);
-    border: 1px solid rgba(0, 240, 255, 0.45);
-    color: var(--cyan);
-    font-size: 11px;
-    font-weight: bold;
-    font-family: inherit;
-    padding: 3px 7px;
-    border-radius: 5px;
-    cursor: pointer;
-    touch-action: manipulation;
+  .lives-stat {
+    padding: 4px 10px;
+    border-color: rgba(255, 59, 92, 0.55);
+    box-shadow: 0 0 10px rgba(255, 59, 92, 0.16);
+    font-size: 13px;
   }
-  #btnTR.active, #btnEN.active {
-    background: var(--cyan);
-    color: #050814;
-    box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+  .lives-stat strong {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--danger);
+    text-shadow: 0 0 10px rgba(255, 59, 92, 0.65);
   }
   .progress-wrap {
     width: 100%;
@@ -212,8 +206,34 @@
     color: #c7e7ff;
     max-width: 300px;
   }
+  .start-settings {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+    position: relative;
+    z-index: 70;
+  }
+  .start-settings button {
+    background: rgba(11, 17, 38, 0.95);
+    border: 1.5px solid rgba(0, 240, 255, 0.55);
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: bold;
+    font-family: inherit;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-settings button.active {
+    background: var(--cyan);
+    color: #050814;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+  }
   #overlay .btn-primary {
-    margin-top: 14px;
+    margin-top: 12px;
     padding: 12px 32px;
     font-size: 16px;
     font-weight: bold;
@@ -300,12 +320,7 @@
   <div class="hud-row">
     <div class="stat"><span id="lblStage">STAGE</span> <strong id="elSector">1</strong></div>
     <div class="stat score-stat"><span id="lblScore">SCORE</span> <strong id="elScore">0</strong></div>
-    <div class="stat"><span id="lblLives">LIVES</span> <strong id="elLives">5</strong></div>
-    <div class="hud-btns">
-      <button id="btnTR" type="button" aria-label="Türkçe">TR</button>
-      <button id="btnEN" type="button" aria-label="English">EN</button>
-      <button id="btnSound" type="button" aria-label="Sound">🔊</button>
-    </div>
+    <div class="stat lives-stat"><span id="lblLives">LIVES</span> <strong id="elLives">5</strong></div>
   </div>
   <div class="hud-row">
     <span class="area-stat"><span id="lblArea">AREA</span>: <strong id="elPct">0%</strong> / <span id="elTarget">80%</span></span>
@@ -399,9 +414,6 @@
   const progressBar = document.getElementById('progressBar');
   const activePowerupsEl = document.getElementById('activePowerups');
   const overlay = document.getElementById('overlay');
-  const btnSound = document.getElementById('btnSound');
-  const btnTR = document.getElementById('btnTR');
-  const btnEN = document.getElementById('btnEN');
   const joystickBase = document.getElementById('joystickBase');
   const joystickKnob = document.getElementById('joystickKnob');
 
@@ -412,15 +424,10 @@
     lblLives.textContent = t('lives');
     lblArea.textContent = t('area');
     elTarget.textContent = TARGET_PCT + '%';
-    btnTR.classList.toggle('active', lang === 'tr');
-    btnEN.classList.toggle('active', lang === 'en');
     updateHUD();
     if (state === 'TITLE') showTitleScreen();
     else if (state === 'HOWTO') showHowTo();
   }
-
-  btnTR.addEventListener('click', () => { lang = 'tr'; localStorage.setItem('net_breach_lang', lang); applyLang(); });
-  btnEN.addEventListener('click', () => { lang = 'en'; localStorage.setItem('net_breach_lang', lang); applyLang(); });
 
   const CELL = 4, COLS = 90, ROWS = 110, SAFE = 1, UNSAFE = 0, TRAIL = 2;
   const PALETTES = [
@@ -476,7 +483,6 @@
   function playSectorClear() {
     [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => beep(n, 0.16, 'triangle', 0.09, n * 1.04), i * 95));
   }
-  btnSound.addEventListener('click', () => { soundEnabled = !soundEnabled; btnSound.textContent = soundEnabled ? '🔊' : '🔇'; });
 
   let dir = { dx: 0, dy: 0 }, joyActive = false, joyPointerId = null;
   const JOY_MAX = 38, JOY_DEAD = 10;
@@ -527,11 +533,31 @@
       <h1>NET BREACH</h1>
       <p>${t('titleDesc')}</p>
       <p style="font-size:11px; color:#8ecae6;">${t('titleSub')}</p>
+      <div class="start-settings">
+        <button id="btnStartTR" type="button" class="${lang === 'tr' ? 'active' : ''}" aria-label="Türkçe">TR</button>
+        <button id="btnStartEN" type="button" class="${lang === 'en' ? 'active' : ''}" aria-label="English">EN</button>
+        <button id="btnStartSound" type="button" class="${soundEnabled ? 'active' : ''}" aria-label="Sound">${soundEnabled ? '🔊' : '🔇'}</button>
+      </div>
       <button id="btnStart" class="btn-primary" type="button">${t('startBtn')}</button>
       <button id="btnHowTo" class="btn-secondary" type="button">${t('howToBtn')}</button>
     `;
     overlay.classList.remove('hidden');
-    const bStart = document.getElementById('btnStart'), bHow = document.getElementById('btnHowTo');
+
+    const bTR = document.getElementById('btnStartTR');
+    const bEN = document.getElementById('btnStartEN');
+    const bSnd = document.getElementById('btnStartSound');
+    const bStart = document.getElementById('btnStart');
+    const bHow = document.getElementById('btnHowTo');
+
+    bTR.addEventListener('click', (e) => { e.preventDefault(); lang = 'tr'; localStorage.setItem('net_breach_lang', lang); applyLang(); });
+    bEN.addEventListener('click', (e) => { e.preventDefault(); lang = 'en'; localStorage.setItem('net_breach_lang', lang); applyLang(); });
+    bSnd.addEventListener('click', (e) => {
+      e.preventDefault();
+      soundEnabled = !soundEnabled;
+      bSnd.textContent = soundEnabled ? '🔊' : '🔇';
+      bSnd.classList.toggle('active', soundEnabled);
+    });
+
     const onStart = (e) => { if (e) e.preventDefault(); startNewGame(); };
     const onHow = (e) => { if (e) e.preventDefault(); showHowTo(); };
     bStart.addEventListener('click', onStart); bStart.addEventListener('pointerdown', onStart);
