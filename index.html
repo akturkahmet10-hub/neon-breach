@@ -517,7 +517,7 @@
   let lives = MAX_LIVES, capturedPct = 0, animTime = 0, shake = 0, hitFlash = 0;
   let zapLine = null, combo = 1, comboTimer = 0, drawTimer = 0, fuseIndex = -1, fuseAcc = 0, empWave = null, enrageAnnounced = false;
   const player = { x: Math.floor(COLS / 2), y: 0, facing: 0, drawing: false, trail: [], invuln: 0, moveAcc: 0 };
-  let shark = null, jellies = [], eels = [], powerups = [], particles = [], floatTexts = [];
+  let shark = null, jellies = [], puffers = [], mantas = [], anglers = [], seahorses = [], eels = [], powerups = [], particles = [], floatTexts = [];
   let buffs = { freeze: 0, overclock: 0, shield: 0 };
   const BUFF_MAX = { freeze: 2.5, overclock: 5.0, shield: 5.0 };
 
@@ -620,6 +620,39 @@
     for (let i = 0; i < eelCount; i++) {
       eels.push({ x: i === 0 ? COLS - 1 : 0, y: ROWS - 1, dir: i % 2 === 0 ? 1 : -1, acc: 0, interval: Math.max(0.068, 0.098 - (sector - 1) * 0.005), history: [] });
     }
+    puffers = [];
+    if (sector >= 2) {
+      const pCount = Math.min(1 + Math.floor((sector - 2) / 2), 3);
+      for (let i = 0; i < pCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 6.5 + sector * 0.45;
+        puffers.push({ x: cx + Math.cos(a) * 24, y: cy + Math.sin(a) * 24, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2.3, phase: Math.random() * 6.28, stun: 0 });
+      }
+    }
+    mantas = [];
+    if (sector >= 3) {
+      const mCount = Math.min(1 + Math.floor((sector - 3) / 3), 2);
+      for (let i = 0; i < mCount; i++) {
+        const spd = 18.5 + sector * 0.8;
+        mantas.push({ x: cx + (i === 0 ? -16 : 16), y: cy - 12, vx: (i === 0 ? 1 : -1) * spd, vy: spd * 0.65, r: 2.6, flap: Math.random() * 6.28, stun: 0 });
+      }
+    }
+    anglers = [];
+    if (sector >= 4) {
+      const aCount = Math.min(1 + Math.floor((sector - 4) / 4), 2);
+      for (let i = 0; i < aCount; i++) {
+        const spd = 10.2 + sector * 0.55;
+        anglers.push({ x: cx, y: cy + (i === 0 ? -20 : 20), vx: spd, vy: -spd * 0.5, speed: spd, r: 2.4, pulse: Math.random() * 6.28, stun: 0 });
+      }
+    }
+    seahorses = [];
+    if (sector >= 5) {
+      const hCount = Math.min(1 + Math.floor((sector - 5) / 3), 2);
+      for (let i = 0; i < hCount; i++) {
+        const spd = 8.5 + sector * 0.5;
+        seahorses.push({ x: cx + (i === 0 ? -12 : 12), y: cy + 14, vx: spd * 0.6, vy: -spd, r: 2.2, bob: Math.random() * 6.28, stun: 0 });
+      }
+    }
     spawnPowerups(4);
   }
 
@@ -646,7 +679,7 @@
 
   function startSector(sec) {
     sector = sec; buffs = { freeze: 0, overclock: 0, shield: 0 };
-    powerups = []; particles = []; floatTexts = [];
+    puffers = []; mantas = []; anglers = []; seahorses = []; powerups = []; particles = []; floatTexts = [];
     zapLine = null; empWave = null; combo = 1; comboTimer = 0; enrageAnnounced = false;
     resetGrid(); resetPlayerPosition(); spawnEnemies();
     state = 'PLAYING'; overlay.classList.add('hidden'); updateHUD();
@@ -725,7 +758,13 @@
 
     for (let k = jellies.length - 1; k >= 0; k--) {
       const j = jellies[k], jx = Math.max(0, Math.min(COLS - 1, Math.round(j.x))), jy = Math.max(0, Math.min(ROWS - 1, Math.round(j.y)));
-      if (grid[idx(jx, jy)] === SAFE) { spawnParticles(jx, jy, '#ff2a85', 16); addFloatText(jx, jy, '+500', '#ff2a85'); score += 500; jellies.splice(k, 1); }
+      if (grid[idx(jx, jy)] === SAFE) { spawnParticles(jx, jy, '#ff2a85', 16); addFloatText(jx, jy, '+100', '#ff2a85'); score += 100; jellies.splice(k, 1); }
+    }
+    for (const [arr, pts, col] of [[puffers, 120, '#ffbe0b'], [mantas, 180, '#00f0ff'], [anglers, 240, '#b56bff'], [seahorses, 300, '#00ff9d']]) {
+      for (let k = arr.length - 1; k >= 0; k--) {
+        const c = arr[k], cxp = Math.max(0, Math.min(COLS - 1, Math.round(c.x))), cyp = Math.max(0, Math.min(ROWS - 1, Math.round(c.y)));
+        if (grid[idx(cxp, cyp)] === SAFE) { spawnParticles(cxp, cyp, col, 18); addFloatText(cxp, cyp, '+' + pts, col); score += pts; arr.splice(k, 1); }
+      }
     }
     for (let k = powerups.length - 1; k >= 0; k--) {
       const pu = powerups[k];
@@ -739,8 +778,8 @@
 
     if (totalGained > 0) { combo = comboTimer > 0 ? Math.min(5, combo + 1) : 1; comboTimer = 5.0; }
     const megaMult = isMega ? MEGA_MULT : 1;
-    const areaBonus = Math.round(gainedPct * 350 * sector * combo);
-    const pts = totalGained * 12 * sector * combo * megaMult + areaBonus;
+    const areaBonus = Math.round(gainedPct * 60 * sector * combo);
+    const pts = totalGained * 2 * sector * combo * megaMult + areaBonus;
     score += pts;
 
     playCapture(isMega || newlyCaptured > 300);
@@ -768,7 +807,7 @@
     updateHUD();
 
     if (capturedPct >= TARGET_PCT) {
-      const bonus = sector * 2500;
+      const bonus = sector * 500;
       score += bonus;
       let lifeMsg = '';
       if (lives < MAX_LIVES) { lives++; lifeMsg = `<br/><span style="color:#00ff9d"><strong>${t('lifeBonus')}</strong></span>`; }
@@ -784,7 +823,7 @@
       empWave = { x: pu.x * CELL + CELL / 2, y: pu.y * CELL + CELL / 2, r: 6, maxR: 260, life: 0.55 };
       addFloatText(pu.x, pu.y, t('empShock'), '#b56bff');
       spawnParticles(pu.x, pu.y, '#00f0ff', 22);
-      for (const j of jellies) j.stun = 3.0;
+      for (const arr of [jellies, puffers, mantas, anglers, seahorses]) { for (const c of arr) c.stun = 3.0; }
       if (shark) { const dx = shark.x - pu.x, dy = shark.y - pu.y, d = Math.hypot(dx, dy) || 1; shark.vx = (dx / d) * shark.speed * 1.4; shark.vy = (dy / d) * shark.speed * 1.4; }
       return;
     }
@@ -844,7 +883,7 @@
       }
     } else { drawTimer = 0; fuseIndex = -1; fuseAcc = 0; }
 
-    if (buffs.freeze <= 0) { updateShark(dt); updateJellies(dt); updateEels(dt); }
+    if (buffs.freeze <= 0) { updateShark(dt); updateJellies(dt); updateExtraCreatures(dt); updateEels(dt); }
   }
 
   function stepPlayer() {
@@ -890,7 +929,84 @@
     }
   }
 
+  function updateExtraCreatures(dt) {
+    for (const p of puffers) {
+      if (p.stun > 0) { p.stun = Math.max(0, p.stun - dt); continue; }
+      p.phase += dt * 4.5;
+      const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
+      if (!inBounds(Math.round(nx), Math.round(p.y)) || isSafe(Math.round(nx), Math.round(p.y))) p.vx = -p.vx; else p.x = nx;
+      if (!inBounds(Math.round(p.x), Math.round(ny)) || isSafe(Math.round(p.x), Math.round(ny))) p.vy = -p.vy; else p.y = ny;
+      if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + 0.25) { damagePlayer(false); return; }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(p.x - tr.x, p.y - tr.y) < p.r) { damagePlayer(false); return; } } }
+    }
+    for (const m of mantas) {
+      if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); continue; }
+      m.flap += dt * 9;
+      const nx = m.x + m.vx * dt, ny = m.y + m.vy * dt;
+      if (!inBounds(Math.round(nx), Math.round(m.y)) || isSafe(Math.round(nx), Math.round(m.y))) m.vx = -m.vx; else m.x = nx;
+      if (!inBounds(Math.round(m.x), Math.round(ny)) || isSafe(Math.round(m.x), Math.round(ny))) m.vy = -m.vy; else m.y = ny;
+      if (Math.hypot(m.x - player.x, m.y - player.y) < m.r + 0.25) { damagePlayer(false); return; }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(m.x - tr.x, m.y - tr.y) < m.r) { damagePlayer(false); return; } } }
+    }
+    for (const a of anglers) {
+      if (a.stun > 0) { a.stun = Math.max(0, a.stun - dt); continue; }
+      a.pulse += dt * 6;
+      if (player.drawing) {
+        const dx = player.x - a.x, dy = player.y - a.y, d = Math.hypot(dx, dy) || 1;
+        a.vx += (dx / d) * 8 * dt; a.vy += (dy / d) * 8 * dt;
+        const sp = Math.hypot(a.vx, a.vy) || 1; a.vx = (a.vx / sp) * a.speed; a.vy = (a.vy / sp) * a.speed;
+      }
+      const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt;
+      if (!inBounds(Math.round(nx), Math.round(a.y)) || isSafe(Math.round(nx), Math.round(a.y))) a.vx = -a.vx; else a.x = nx;
+      if (!inBounds(Math.round(a.x), Math.round(ny)) || isSafe(Math.round(a.x), Math.round(ny))) a.vy = -a.vy; else a.y = ny;
+      if (Math.hypot(a.x - player.x, a.y - player.y) < a.r + 0.25) { damagePlayer(false); return; }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(a.x - tr.x, a.y - tr.y) < a.r) { damagePlayer(false); return; } } }
+    }
+    for (const h of seahorses) {
+      if (h.stun > 0) { h.stun = Math.max(0, h.stun - dt); continue; }
+      h.bob += dt * 7;
+      const nx = h.x + h.vx * dt, ny = h.y + (h.vy + Math.sin(h.bob) * 4.5) * dt;
+      if (!inBounds(Math.round(nx), Math.round(h.y)) || isSafe(Math.round(nx), Math.round(h.y))) h.vx = -h.vx; else h.x = nx;
+      if (!inBounds(Math.round(h.x), Math.round(ny)) || isSafe(Math.round(h.x), Math.round(ny))) h.vy = -h.vy; else h.y = ny;
+      if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + 0.25) { damagePlayer(false); return; }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(h.x - tr.x, h.y - tr.y) < h.r) { damagePlayer(false); return; } } }
+    }
+  }
+
   function updateEels(dt) {
+    for (const p of puffers) {
+      const px = p.x * CELL + CELL / 2, py = p.y * CELL + CELL / 2;
+      const col = p.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#ffbe0b');
+      ctx.save(); ctx.translate(px, py); ctx.rotate(p.phase * 0.4); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) { const r = i % 2 === 0 ? 8.2 : 4.2, a = (Math.PI / 6) * i; if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    for (const m of mantas) {
+      const mx = m.x * CELL + CELL / 2, my = m.y * CELL + CELL / 2, ang = Math.atan2(m.vy, m.vx), wing = Math.sin(m.flap) * 7;
+      const col = m.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#00f0ff');
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(ang); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.quadraticCurveTo(0, -11 - wing * 0.4, -12, 0); ctx.quadraticCurveTo(0, 11 + wing * 0.4, 12, 0); ctx.fill();
+      ctx.restore();
+    }
+    for (const a of anglers) {
+      const ax = a.x * CELL + CELL / 2, ay = a.y * CELL + CELL / 2, ang = Math.atan2(a.vy, a.vx);
+      const col = a.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#b56bff');
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang); ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff066'; ctx.beginPath(); ctx.arc(10, -4, 3.2 + Math.sin(a.pulse) * 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    for (const h of seahorses) {
+      const hx = h.x * CELL + CELL / 2, hy = h.y * CELL + CELL / 2;
+      const col = h.stun > 0 ? '#b56bff' : (buffs.freeze > 0 ? '#7de8ff' : '#00ff9d');
+      ctx.save(); ctx.translate(hx, hy); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, -4, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 2.5, 3.6, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(2, 8, 3, 0, Math.PI * 1.4); ctx.stroke();
+      ctx.restore();
+    }
+
     for (const e of eels) {
       e.acc += dt;
       while (e.acc >= e.interval) {
