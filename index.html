@@ -679,7 +679,7 @@
 
   function resetPlayerPosition() {
     player.x = Math.floor(COLS / 2); player.y = 0; player.drawing = false;
-    drawTimer = 0; fuseIndex = -1; fuseAcc = 0; clearTrail(); player.invuln = 1.6;
+    drawTimer = 0; fuseIndex = -1; fuseAcc = 0; clearTrail(); player.invuln = 2.1;
   }
 
   function clearTrail() {
@@ -708,7 +708,7 @@
   function addFloatText(x, y, text, color) { floatTexts.push({ x: x * CELL, y: y * CELL, text, color, life: 1.45 }); }
 
   function damagePlayer(isZap = false, srcX = null, srcY = null) {
-    if (player.invuln > 0) return;
+    if (state !== 'PLAYING' || player.invuln > 0) return;
     if (buffs.shield > 0) {
       buffs.shield = 0; player.invuln = 1.2; shake = 6; vibrate(50);
       spawnParticles(player.x, player.y, '#ffbe0b', 18);
@@ -890,7 +890,7 @@
       if (drawTimer >= 4.0) {
         if (fuseIndex === -1) { fuseIndex = 0; beep(660, 0.08, 'sawtooth', 0.07, 440); }
         fuseAcc += dt * 22;
-        while (fuseAcc >= 1) { fuseAcc -= 1; fuseIndex++; if (fuseIndex >= player.trail.length - 1) { damagePlayer(true, player.trail[player.trail.length - 1].x, player.trail[player.trail.length - 1].y); break; } }
+        while (fuseAcc >= 1) { fuseAcc -= 1; fuseIndex++; if (fuseIndex >= player.trail.length - 1) { if (player.trail.length > 0) damagePlayer(true, player.trail[player.trail.length - 1].x, player.trail[player.trail.length - 1].y); break; } }
       }
     } else { drawTimer = 0; fuseIndex = -1; fuseAcc = 0; }
 
@@ -904,8 +904,16 @@
     player.facing = Math.atan2(dir.dy, dir.dx);
     const targetCell = grid[idx(nx, ny)];
     if (player.drawing) {
-      if (targetCell === TRAIL) { const prev = player.trail[player.trail.length - 2]; if (prev && prev.x === nx && prev.y === ny) return; damagePlayer(false); return; }
-      if (targetCell === SAFE) { player.x = nx; player.y = ny; player.drawing = false; captureTerritory(); return; }
+      if (targetCell === TRAIL) {
+        const last = player.trail[player.trail.length - 1];
+        const prev = player.trail[player.trail.length - 2];
+        if ((last && last.x === nx && last.y === ny) || (prev && prev.x === nx && prev.y === ny)) return;
+        const tailDist = player.trail.length - 1 - player.trail.findIndex(p => p.x === nx && p.y === ny);
+        if (tailDist <= 2) return;
+        damagePlayer(false);
+        return;
+      }
+      if (targetCell === SAFE) { player.x = nx; player.y = ny; player.drawing = false; player.invuln = Math.max(player.invuln, 0.35); captureTerritory(); return; }
       player.x = nx; player.y = ny; grid[idx(nx, ny)] = TRAIL; player.trail.push({ x: nx, y: ny }); playTrailBuzz();
     } else {
       if (targetCell === SAFE) { player.x = nx; player.y = ny; }
@@ -925,7 +933,7 @@
     if (!inBounds(Math.round(nx), Math.round(shark.y)) || isSafe(Math.round(nx), Math.round(shark.y))) shark.vx = -shark.vx; else shark.x = nx;
     if (!inBounds(Math.round(shark.x), Math.round(ny)) || isSafe(Math.round(shark.x), Math.round(ny))) shark.vy = -shark.vy; else shark.y = ny;
     if (Math.hypot(shark.x - player.x, shark.y - player.y) < shark.r + 0.3) { damagePlayer(false); return; }
-    if (player.drawing) { for (const p of player.trail) { if (Math.hypot(shark.x - p.x, shark.y - p.y) < shark.r) { damagePlayer(false); return; } } }
+    if (player.drawing) { for (const p of player.trail) { if (Math.hypot(shark.x - p.x, shark.y - p.y) < shark.r * 0.72) { damagePlayer(false); return; } } }
   }
 
   function updateJellies(dt) {
@@ -936,7 +944,7 @@
       if (!inBounds(Math.round(nx), Math.round(j.y)) || isSafe(Math.round(nx), Math.round(j.y))) j.vx = -j.vx; else j.x = nx;
       if (!inBounds(Math.round(j.x), Math.round(ny)) || isSafe(Math.round(j.x), Math.round(ny))) j.vy = -j.vy; else j.y = ny;
       if (Math.hypot(j.x - player.x, j.y - player.y) < j.r + 0.2) { damagePlayer(false); return; }
-      if (player.drawing) { for (const p of player.trail) { if (Math.hypot(j.x - p.x, j.y - p.y) < j.r) { damagePlayer(false); return; } } }
+      if (player.drawing) { for (const p of player.trail) { if (Math.hypot(j.x - p.x, j.y - p.y) < j.r * 0.72) { damagePlayer(false); return; } } }
     }
   }
 
@@ -948,7 +956,7 @@
       if (!inBounds(Math.round(nx), Math.round(p.y)) || isSafe(Math.round(nx), Math.round(p.y))) p.vx = -p.vx; else p.x = nx;
       if (!inBounds(Math.round(p.x), Math.round(ny)) || isSafe(Math.round(p.x), Math.round(ny))) p.vy = -p.vy; else p.y = ny;
       if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + 0.25) { damagePlayer(false); return; }
-      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(p.x - tr.x, p.y - tr.y) < p.r) { damagePlayer(false); return; } } }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(p.x - tr.x, p.y - tr.y) < p.r * 0.72) { damagePlayer(false); return; } } }
     }
     for (const m of mantas) {
       if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); continue; }
@@ -957,7 +965,7 @@
       if (!inBounds(Math.round(nx), Math.round(m.y)) || isSafe(Math.round(nx), Math.round(m.y))) m.vx = -m.vx; else m.x = nx;
       if (!inBounds(Math.round(m.x), Math.round(ny)) || isSafe(Math.round(m.x), Math.round(ny))) m.vy = -m.vy; else m.y = ny;
       if (Math.hypot(m.x - player.x, m.y - player.y) < m.r + 0.25) { damagePlayer(false); return; }
-      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(m.x - tr.x, m.y - tr.y) < m.r) { damagePlayer(false); return; } } }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(m.x - tr.x, m.y - tr.y) < m.r * 0.72) { damagePlayer(false); return; } } }
     }
     for (const a of anglers) {
       if (a.stun > 0) { a.stun = Math.max(0, a.stun - dt); continue; }
@@ -971,7 +979,7 @@
       if (!inBounds(Math.round(nx), Math.round(a.y)) || isSafe(Math.round(nx), Math.round(a.y))) a.vx = -a.vx; else a.x = nx;
       if (!inBounds(Math.round(a.x), Math.round(ny)) || isSafe(Math.round(a.x), Math.round(ny))) a.vy = -a.vy; else a.y = ny;
       if (Math.hypot(a.x - player.x, a.y - player.y) < a.r + 0.25) { damagePlayer(false); return; }
-      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(a.x - tr.x, a.y - tr.y) < a.r) { damagePlayer(false); return; } } }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(a.x - tr.x, a.y - tr.y) < a.r * 0.72) { damagePlayer(false); return; } } }
     }
     for (const h of seahorses) {
       if (h.stun > 0) { h.stun = Math.max(0, h.stun - dt); continue; }
@@ -980,7 +988,7 @@
       if (!inBounds(Math.round(nx), Math.round(h.y)) || isSafe(Math.round(nx), Math.round(h.y))) h.vx = -h.vx; else h.x = nx;
       if (!inBounds(Math.round(h.x), Math.round(ny)) || isSafe(Math.round(h.x), Math.round(ny))) h.vy = -h.vy; else h.y = ny;
       if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + 0.25) { damagePlayer(false); return; }
-      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(h.x - tr.x, h.y - tr.y) < h.r) { damagePlayer(false); return; } } }
+      if (player.drawing) { for (const tr of player.trail) { if (Math.hypot(h.x - tr.x, h.y - tr.y) < h.r * 0.72) { damagePlayer(false); return; } } }
     }
   }
 
@@ -1027,7 +1035,7 @@
         for (const c of candidates) { const tx = e.x + c.dx, ty = e.y + c.dy; if (inBounds(tx, ty) && isSafe(tx, ty) && isBorder(tx, ty)) { e.x = tx; e.y = ty; moved = true; break; } }
         if (!moved) e.dir *= -1;
       }
-      if (Math.hypot(e.x - player.x, e.y - player.y) < 2.1) { damagePlayer(true, e.x, e.y); return; }
+      if (player.invuln <= 0 && Math.hypot(e.x - player.x, e.y - player.y) < 1.55) { damagePlayer(true, e.x, e.y); return; }
     }
   }
 
